@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 
 void main() {
   runApp(const MyApp());
@@ -36,8 +38,32 @@ class MyHomePage extends StatefulWidget {
 class _MyHomePageState extends State<MyHomePage> {
   final TextEditingController _controller = TextEditingController();
 
-  void _onButtonPressed() {
-
+  Future<void> _onButtonPressed() async {
+    final now = DateTime.now();
+    final dateStr = "${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
+    final apiUrl = 'https://api.open-meteo.com/v1/forecast?latitude=50.1109&longitude=8.6821&hourly=temperature_2m&start_date=$dateStr&end_date=$dateStr&timezone=Europe%2FBerlin';
+    try {
+      final response = await http.get(Uri.parse(apiUrl));
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        final temps = data['hourly']['temperature_2m'];
+        double? currentTemp;
+        if (temps is List && temps.isNotEmpty) {
+          currentTemp = temps[0].toDouble();
+        }
+        setState(() {
+          _controller.text = currentTemp != null ? currentTemp.toStringAsFixed(2) : 'N/A';
+        });
+      } else {
+        setState(() {
+          _controller.text = 'Error';
+        });
+      }
+    } catch (e) {
+      setState(() {
+        _controller.text = 'Error';
+      });
+    }
   }
 
   @override
@@ -52,7 +78,8 @@ class _MyHomePageState extends State<MyHomePage> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            const Text('Enter Weather value:'),
+              Text('Weather value for ${DateTime.now().toString().split(' ')[0]} "@" ${TimeOfDay.now().format(context)}'),
+            
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 32.0),
               child: TextField(
